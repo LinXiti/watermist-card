@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>雾玻璃贺卡</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #cbd5e1 0%, #e2e8f0 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Quicksand', system-ui, -apple-system, 'Inter', sans-serif;
+            padding: 20px;
+            cursor: default;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            background-color: #fef9f0;
+            border-radius: 12px;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.05);
+            padding: 24px;
+            gap: 24px;
+        }
+
+        .top-section {
+            display: flex;
+            width: 100%;
+            gap: 24px;
+        }
+
+        .left {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .canvas-wrapper {
+            width: 100%;
+        }
+
+        canvas {
+            display: block;
+            border-radius: 12px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            height: auto;
+            background: #d8e1e8;
+            transition: filter 0.2s;
+            touch-action: none;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="7.5" fill="none" stroke="%234a3b2c" stroke-width="1.5" opacity="0.9"/><circle cx="14" cy="14" r="4" fill="rgba(255,255,255,0.18)" stroke="%23ffffff" stroke-width="0.8" opacity="0.8"/></svg>') 14 14, crosshair;
+        }
+
+        .hint {
+            font-size: 0.95rem;
+            color: #7f6954;
+            font-style: italic;
+            text-align: center;
+        }
+
+        .right {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .right h1 {
+            font-size: 2.35rem;
+            color: #4a3b2c;
+            margin-bottom: 8px;
+            font-weight: 400;
+            font-style: italic;
+            cursor: text;
+        }
+
+        .right p {
+            font-size: 1.15rem;
+            color: #7f6954;
+            line-height: 1.6;
+            font-style: italic;
+            cursor: text;
+        }
+
+        .upload-section {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .top-section {
+                flex-direction: column;
+            }
+
+            .right h1 {
+                font-size: 2rem;
+            }
+        }
+
+        #uploadBtn,
+        #resetFogBtn {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #4a3b2c;
+            transition: transform 0.2s;
+        }
+
+        #uploadBtn:hover,
+        #resetFogBtn:hover {
+            transform: scale(1.1);
+        }
+
+        .crop-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .crop-modal.active {
+            display: flex;
+        }
+
+        .crop-container {
+            background: #fef9f0;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .crop-title {
+            text-align: center;
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            color: #4a3b2c;
+            font-style: italic;
+        }
+
+        .crop-canvas-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 0 auto 16px;
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+
+        #cropImage {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .crop-box {
+            position: absolute;
+            border: 2px solid #4a3b2c;
+            background: rgba(74, 59, 44, 0.1);
+            cursor: move;
+            box-sizing: border-box;
+        }
+
+        .crop-box-handle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #4a3b2c;
+            border-radius: 50%;
+            cursor: nwse-resize;
+        }
+
+        .crop-box-handle.se {
+            right: -6px;
+            bottom: -6px;
+        }
+
+        .crop-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .crop-btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 500;
+        }
+
+        .crop-btn-confirm {
+            background: #d9c8b2;
+            color: #4a3b2c;
+        }
+
+        .crop-btn-confirm:hover {
+            background: #cfbea6;
+        }
+
+        .crop-btn-cancel {
+            background: #f6efe5;
+            color: #7f6954;
+        }
+
+        .crop-btn-cancel:hover {
+            background: #e9dfd0;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-section">
+        <div class="left">
+            <div class="canvas-wrapper">
+                <canvas id="fractalCanvas" width="700" height="700" style="width:100%; height:auto; max-width:700px; aspect-ratio:1"></canvas>
+            </div>
+        </div>
+        <div class="right">
+            <h1 contenteditable="true">Fogged Glass · Reveal Card</h1>
+            <p contenteditable="true">A real rain-fog glass texture covers the whole photo. Swipe to wipe that upper layer away and reveal the clear image underneath.</p>
+        </div>
+    </div>
+    <div class="upload-section">
+        <button id="uploadBtn" title="上传照片">📷</button>
+        <button id="resetFogBtn" title="重新起雾">💧</button>
+        <input type="file" id="imageUpload" accept="image/*" style="display: none;">
+    </div>
+</div>
+
+<div class="crop-modal" id="cropModal">
+    <div class="crop-container">
+        <div class="crop-title">选择你想要的正方形部分</div>
+        <div class="crop-canvas-wrapper">
+            <img id="cropImage" alt="crop image">
+            <div class="crop-box" id="cropBox">
+                <div class="crop-box-handle se" id="cropHandle"></div>
+            </div>
+        </div>
+        <div class="crop-buttons">
+            <button class="crop-btn crop-btn-confirm" id="confirmCrop">确认</button>
+            <button class="crop-btn crop-btn-cancel" id="cancelCrop">取消</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const DEFAULT_IMAGE_URL = 'https://picsum.photos/id/1040/700/700';
+        const EXTRA_DROPLET_IMAGE_URL = './水滴层.jpg';
+        const GLASS_TEXTURE_DATA_URL = 'data:image/png;base64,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';
+
+        const canvas = document.getElementById('fractalCanvas');
+        const ctx = canvas.getContext('2d');
+        const imageUpload = document.getElementById('imageUpload');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const resetFogBtn = document.getElementById('resetFogBtn');
+        const cropModal = document.getElementById('cropModal');
+        const cropImage = document.getElementById('cropImage');
+        const cropBox = document.getElementById('cropBox');
+        const cropHandle = document.getElementById('cropHandle');
+        const confirmCropBtn = document.getElementById('confirmCrop');
+        const cancelCropBtn = document.getElementById('cancelCrop');
+
+        let img = new Image();
+        img.crossOrigin = 'Anonymous';
+        let textureImage = new Image();
+        let textureReady = false;
+        let dropletPhotoImage = new Image();
+        let dropletPhotoReady = false;
+
+        let imgWidth = 700;
+        let imgHeight = 700;
+        let imageLoaded = false;
+        let isPointerDown = false;
+        let lastPointerPos = null;
+        const brushRadius = 44;
+        let cropBoxData = { x: 0, y: 0, size: 200, isDragging: false, isResizing: false };
+
+        const baseImageCanvas = document.createElement('canvas');
+        const baseImageCtx = baseImageCanvas.getContext('2d');
+        const blurredImageCanvas = document.createElement('canvas');
+        const blurredImageCtx = blurredImageCanvas.getContext('2d');
+        const fogSceneCanvas = document.createElement('canvas');
+        const fogSceneCtx = fogSceneCanvas.getContext('2d');
+        const revealMaskCanvas = document.createElement('canvas');
+        const revealMaskCtx = revealMaskCanvas.getContext('2d');
+        const compositeCanvas = document.createElement('canvas');
+        const compositeCtx = compositeCanvas.getContext('2d');
+
+        function resizeOffscreenCanvases() {
+            [baseImageCanvas, blurredImageCanvas, fogSceneCanvas, revealMaskCanvas, compositeCanvas].forEach((offscreen) => {
+                offscreen.width = imgWidth;
+                offscreen.height = imgHeight;
+            });
+        }
+
+        function clamp(value, min, max) {
+            return Math.max(min, Math.min(max, value));
+        }
+
+        function drawSoftStamp(targetCtx, x, y, radius, strength = 1) {
+            const gradient = targetCtx.createRadialGradient(x, y, radius * 0.16, x, y, radius);
+            gradient.addColorStop(0, `rgba(255,255,255,${0.98 * strength})`);
+            gradient.addColorStop(0.42, `rgba(255,255,255,${0.74 * strength})`);
+            gradient.addColorStop(1, 'rgba(255,255,255,0)');
+            targetCtx.fillStyle = gradient;
+            targetCtx.beginPath();
+            targetCtx.arc(x, y, radius, 0, Math.PI * 2);
+            targetCtx.fill();
+        }
+
+        function buildFallbackArtwork() {
+            baseImageCtx.clearRect(0, 0, imgWidth, imgHeight);
+            const grd = baseImageCtx.createLinearGradient(0, 0, imgWidth, imgHeight);
+            grd.addColorStop(0, '#7b97aa');
+            grd.addColorStop(0.45, '#d6c7b4');
+            grd.addColorStop(1, '#495d6e');
+            baseImageCtx.fillStyle = grd;
+            baseImageCtx.fillRect(0, 0, imgWidth, imgHeight);
+
+            baseImageCtx.fillStyle = 'rgba(255, 244, 235, 0.7)';
+            baseImageCtx.font = 'italic 44px "Segoe UI"';
+            baseImageCtx.fillText('Rain Window', imgWidth / 2 - 130, imgHeight / 2 - 12);
+            baseImageCtx.font = '22px "Segoe UI"';
+            baseImageCtx.fillText('wipe the fog away', imgWidth / 2 - 90, imgHeight / 2 + 30);
+        }
+
+        function createBlurredLayer() {
+            blurredImageCtx.clearRect(0, 0, imgWidth, imgHeight);
+            blurredImageCtx.filter = 'blur(14px) saturate(0.82) brightness(0.86)';
+            blurredImageCtx.drawImage(baseImageCanvas, -10, -10, imgWidth + 20, imgHeight + 20);
+            blurredImageCtx.filter = 'none';
+
+            blurredImageCtx.fillStyle = 'rgba(212, 223, 232, 0.42)';
+            blurredImageCtx.fillRect(0, 0, imgWidth, imgHeight);
+        }
+
+        function drawTextureCover() {
+            fogSceneCtx.clearRect(0, 0, imgWidth, imgHeight);
+            fogSceneCtx.drawImage(blurredImageCanvas, 0, 0, imgWidth, imgHeight);
+
+            const overlay = fogSceneCtx.createLinearGradient(0, 0, 0, imgHeight);
+            overlay.addColorStop(0, 'rgba(230, 238, 244, 0.56)');
+            overlay.addColorStop(0.45, 'rgba(217, 226, 234, 0.5)');
+            overlay.addColorStop(1, 'rgba(194, 206, 217, 0.58)');
+            fogSceneCtx.fillStyle = overlay;
+            fogSceneCtx.fillRect(0, 0, imgWidth, imgHeight);
+
+            if (textureReady) {
+                fogSceneCtx.globalAlpha = 0.78;
+                fogSceneCtx.drawImage(textureImage, 0, 0, imgWidth, imgHeight);
+                fogSceneCtx.globalAlpha = 1;
+            }
+
+            if (dropletPhotoReady) {
+                fogSceneCtx.globalAlpha = 0.72;
+                fogSceneCtx.drawImage(dropletPhotoImage, 0, 0, imgWidth, imgHeight);
+                fogSceneCtx.globalAlpha = 1;
+
+                fogSceneCtx.save();
+                fogSceneCtx.globalCompositeOperation = 'screen';
+                fogSceneCtx.globalAlpha = 0.18;
+                fogSceneCtx.drawImage(dropletPhotoImage, 0, 0, imgWidth, imgHeight);
+                fogSceneCtx.restore();
+            }
+
+            fogSceneCtx.fillStyle = 'rgba(236, 243, 247, 0.16)';
+            fogSceneCtx.fillRect(0, 0, imgWidth, imgHeight);
+
+            fogSceneCtx.fillStyle = 'rgba(220, 231, 240, 0.18)';
+            fogSceneCtx.fillRect(0, 0, imgWidth, imgHeight);
+        }
+
+        function buildFogScene() {
+            createBlurredLayer();
+            drawTextureCover();
+        }
+
+        function resetRevealMask() {
+            revealMaskCtx.clearRect(0, 0, imgWidth, imgHeight);
+            lastPointerPos = null;
+            render();
+        }
+
+        function render() {
+            if (!imageLoaded) return;
+
+            ctx.clearRect(0, 0, imgWidth, imgHeight);
+            ctx.drawImage(baseImageCanvas, 0, 0, imgWidth, imgHeight);
+
+            compositeCtx.clearRect(0, 0, imgWidth, imgHeight);
+            compositeCtx.drawImage(fogSceneCanvas, 0, 0, imgWidth, imgHeight);
+            compositeCtx.globalCompositeOperation = 'destination-out';
+            compositeCtx.drawImage(revealMaskCanvas, 0, 0, imgWidth, imgHeight);
+            compositeCtx.globalCompositeOperation = 'source-over';
+
+            ctx.drawImage(compositeCanvas, 0, 0, imgWidth, imgHeight);
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(1, 1, imgWidth - 2, imgHeight - 2);
+            ctx.restore();
+        }
+
+        function initializeScene() {
+            buildFogScene();
+            resetRevealMask();
+        }
+
+        function loadImageAndInit(url) {
+            img = new Image();
+            img.crossOrigin = 'Anonymous';
+            img.onload = () => {
+                imgWidth = 700;
+                imgHeight = 700;
+                canvas.width = imgWidth;
+                canvas.height = imgHeight;
+                canvas.style.aspectRatio = '1';
+                resizeOffscreenCanvases();
+                baseImageCtx.clearRect(0, 0, imgWidth, imgHeight);
+                baseImageCtx.drawImage(img, 0, 0, imgWidth, imgHeight);
+                imageLoaded = true;
+                initializeScene();
+            };
+            img.onerror = () => {
+                imgWidth = 700;
+                imgHeight = 700;
+                canvas.width = imgWidth;
+                canvas.height = imgHeight;
+                canvas.style.aspectRatio = '1';
+                resizeOffscreenCanvases();
+                buildFallbackArtwork();
+                imageLoaded = true;
+                initializeScene();
+            };
+            img.src = url;
+        }
+
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            let clientX;
+            let clientY;
+
+            if (e.touches && e.touches[0]) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+                e.preventDefault();
+            } else if (e.changedTouches && e.changedTouches[0]) {
+                clientX = e.changedTouches[0].clientX;
+                clientY = e.changedTouches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            return {
+                x: clamp((clientX - rect.left) * scaleX, 0, canvas.width),
+                y: clamp((clientY - rect.top) * scaleY, 0, canvas.height)
+            };
+        }
+
+        function revealAt(point) {
+            if (!imageLoaded) return;
+
+            if (!lastPointerPos) {
+                drawSoftStamp(revealMaskCtx, point.x, point.y, brushRadius, 1);
+            } else {
+                const dx = point.x - lastPointerPos.x;
+                const dy = point.y - lastPointerPos.y;
+                const distance = Math.hypot(dx, dy);
+                const step = Math.max(8, brushRadius * 0.28);
+                const steps = Math.max(1, Math.ceil(distance / step));
+
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const x = lastPointerPos.x + dx * t;
+                    const y = lastPointerPos.y + dy * t;
+                    drawSoftStamp(revealMaskCtx, x, y, brushRadius, 1);
+                    drawSoftStamp(revealMaskCtx, x + 7, y - 4, brushRadius * 0.34, 0.42);
+                }
+            }
+
+            lastPointerPos = point;
+            render();
+        }
+
+        function handlePointerStart(e) {
+            if (!imageLoaded) return;
+            isPointerDown = true;
+            revealAt(getCanvasCoords(e));
+        }
+
+        function handlePointerMove(e) {
+            if (!imageLoaded) return;
+            revealAt(getCanvasCoords(e));
+            if (!isPointerDown && e.pointerType === 'mouse') {
+                lastPointerPos = getCanvasCoords(e);
+            }
+        }
+
+        function handlePointerEnd() {
+            isPointerDown = false;
+            lastPointerPos = null;
+        }
+
+        function initCropBox() {
+            const imgDisplayWidth = cropImage.offsetWidth;
+            const imgDisplayHeight = cropImage.offsetHeight;
+            const boxSize = Math.min(imgDisplayWidth, imgDisplayHeight) * 0.7;
+            cropBoxData.size = boxSize;
+            cropBoxData.x = (imgDisplayWidth - boxSize) / 2;
+            cropBoxData.y = (imgDisplayHeight - boxSize) / 2;
+            updateCropBoxPosition();
+        }
+
+        function updateCropBoxPosition() {
+            cropBox.style.left = cropBoxData.x + 'px';
+            cropBox.style.top = cropBoxData.y + 'px';
+            cropBox.style.width = cropBoxData.size + 'px';
+            cropBox.style.height = cropBoxData.size + 'px';
+        }
+
+        cropBox.addEventListener('mousedown', (e) => {
+            if (e.target === cropHandle) {
+                cropBoxData.isResizing = true;
+            } else {
+                cropBoxData.isDragging = true;
+            }
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (cropBoxData.isDragging) {
+                const imgDisplayWidth = cropImage.offsetWidth;
+                const imgDisplayHeight = cropImage.offsetHeight;
+                cropBoxData.x += e.movementX;
+                cropBoxData.y += e.movementY;
+                cropBoxData.x = clamp(cropBoxData.x, 0, imgDisplayWidth - cropBoxData.size);
+                cropBoxData.y = clamp(cropBoxData.y, 0, imgDisplayHeight - cropBoxData.size);
+                updateCropBoxPosition();
+            } else if (cropBoxData.isResizing) {
+                const imgDisplayWidth = cropImage.offsetWidth;
+                const imgDisplayHeight = cropImage.offsetHeight;
+                cropBoxData.size += e.movementX + e.movementY;
+                const maxSize = Math.min(imgDisplayWidth - cropBoxData.x, imgDisplayHeight - cropBoxData.y);
+                cropBoxData.size = clamp(cropBoxData.size, 50, maxSize);
+                updateCropBoxPosition();
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            cropBoxData.isDragging = false;
+            cropBoxData.isResizing = false;
+        });
+
+        confirmCropBtn.addEventListener('click', () => {
+            const imgDisplayWidth = cropImage.offsetWidth;
+            const naturalWidth = cropImage.naturalWidth;
+            const naturalHeight = cropImage.naturalHeight;
+            const scaleX = naturalWidth / imgDisplayWidth;
+            const scaleY = naturalHeight / cropImage.offsetHeight;
+            const cropX = cropBoxData.x * scaleX;
+            const cropY = cropBoxData.y * scaleY;
+            const cropSize = cropBoxData.size * scaleX;
+            const cropCanvas = document.createElement('canvas');
+            cropCanvas.width = 700;
+            cropCanvas.height = 700;
+            const cropCtx = cropCanvas.getContext('2d');
+            cropCtx.drawImage(cropImage, cropX, cropY, cropSize, cropSize, 0, 0, 700, 700);
+            loadImageAndInit(cropCanvas.toDataURL());
+            cropModal.classList.remove('active');
+            imageUpload.value = '';
+        });
+
+        cancelCropBtn.addEventListener('click', () => {
+            cropModal.classList.remove('active');
+        });
+
+        uploadBtn.addEventListener('click', () => {
+            imageUpload.click();
+        });
+
+        resetFogBtn.addEventListener('click', () => {
+            if (!imageLoaded) return;
+            initializeScene();
+        });
+
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const tempImg = new Image();
+                    tempImg.onload = () => {
+                        cropImage.src = event.target.result;
+                        cropModal.classList.add('active');
+                        setTimeout(initCropBox, 100);
+                    };
+                    tempImg.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        canvas.addEventListener('pointerdown', handlePointerStart);
+        canvas.addEventListener('pointermove', handlePointerMove);
+        canvas.addEventListener('pointerup', handlePointerEnd);
+        canvas.addEventListener('pointerleave', handlePointerEnd);
+        canvas.addEventListener('pointercancel', handlePointerEnd);
+
+        window.addEventListener('resize', () => {
+            if (imageLoaded) render();
+        });
+
+        textureImage.onload = () => {
+            textureReady = true;
+            if (imageLoaded) {
+                buildFogScene();
+                render();
+            }
+        };
+        textureImage.src = GLASS_TEXTURE_DATA_URL;
+
+        dropletPhotoImage.onload = () => {
+            dropletPhotoReady = true;
+            if (imageLoaded) {
+                buildFogScene();
+                render();
+            }
+        };
+        dropletPhotoImage.onerror = () => {
+            dropletPhotoReady = false;
+        };
+        dropletPhotoImage.src = EXTRA_DROPLET_IMAGE_URL;
+
+        ctx.fillStyle = '#dbe4ea';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        loadImageAndInit(DEFAULT_IMAGE_URL);
+    })();
+</script>
+</body>
+</html>
+
