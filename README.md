@@ -1,0 +1,1 @@
+水雾贺卡，具体效果视频https://www.xiaohongshu.com/explore/69e488f4000000002301f9e9?xsec_token=ABp2H_akm5LzVmZPTE0B_5rD5NzQaV6s45myTnj6COUE4=&xsec_source=pc_user
